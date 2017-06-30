@@ -1,0 +1,107 @@
+digraph g {
+  graph [style=dotted]
+  node [shape=box width=1.5 fixedsize=true height=0.5]
+
+  edge [arrowhead=none]
+  splines = ortho
+  newrank = true
+  rankdir = LR
+
+  subgraph cluster_internet {
+    label = ""
+    color = invis
+    internet [label=Internet shape=circle width=1 fixedsize=true]
+  }
+
+  subgraph cluster_network {
+    label = ""
+
+    router [label=Router]
+    switch [label=Switch]
+
+    subgraph cluster_clients {
+      label = Clients
+
+      wired_client [label=Wired]
+      wireless_client [label=Wireless]
+    }
+
+    subgraph cluster_node {
+      label = "Node"
+      style = ""
+
+      ovs [label="Open vSwitch" style=dashed]
+      subgraph cluster_lxc {
+        label = LXC
+        style = dotted
+
+        gw [label=Gateway]
+        ap [label="Access Point"]
+        log [label="Log server"]
+        www [label="Web server"]
+        dhcp_dns [label="DHCP / DNS"]
+      }
+    }
+
+  }
+  internet -> router
+
+  {
+    rank = same
+    router
+    switch
+    internet
+  }
+
+
+  subgraph cluster_legend {
+    label = Legend
+    node [color=invis height=1 width=0]
+    legend1 [label=""]
+    legend2 [label=""]
+  }
+
+  subgraph vlans {
+    subgraph vlan102 {
+      edge [color=red fontcolor=red]
+
+      legend1 -> legend2 [xlabel=<<font point-size="8">VLAN 102</font>>]
+      switch -> ovs
+      ovs -> gw
+      ovs -> ap
+      ovs -> log
+      ovs -> www
+      ovs -> dhcp_dns
+    }
+    subgraph vlan101 {
+      edge [color=green fontcolor=green]
+      legend1 -> legend2 [xlabel=<<font point-size="8">VLAN 101</font>>]
+
+      switch -> ovs
+      ovs -> gw
+      ovs -> ap
+      ovs -> log
+      ovs -> www
+      ovs -> dhcp_dns
+    }
+    subgraph vlan100 {
+      edge [color=blue fontcolor=blue]
+      legend1 -> legend2 [xlabel=<<font point-size="8">VLAN 100</font>>]
+
+      switch -> wired_client
+      switch -> ovs
+      ovs -> gw
+      ovs -> ap
+      wireless_client -> ap
+      ovs -> dhcp_dns
+    }
+    subgraph vlan99 {
+      edge [color=gray fontcolor=gray]
+      legend1 -> legend2 [xlabel=<<font point-size="8">VLAN 99</font>>]
+
+      router -> switch
+      switch -> ovs
+      ovs -> gw
+    }
+  }
+}
