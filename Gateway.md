@@ -81,22 +81,14 @@ iface bridge inet ppp
   # dns port forwarding
   post-up iptables -t nat -A PREROUTING -p udp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
   post-down iptables -t nat -D PREROUTING -p udp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
-  post-up iptables -A FORWARD -p udp -d 10.0.101.253 --dport 53 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
-  post-down iptables -D FORWARD -p udp -d 10.0.101.253 --dport 53 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
   post-up iptables -t nat -A PREROUTING -p tcp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
   post-down iptables -t nat -D PREROUTING -p tcp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
-  post-up iptables -A FORWARD -p tcp -d 10.0.101.253 --dport 53 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
-  post-down iptables -D FORWARD -p tcp -d 10.0.101.253 --dport 53 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
 
   # http port forwading
   post-up iptables -t nat -A PREROUTING -p tcp -i ppp0 --dport 80 -j DNAT --to-destination 10.0.101.12:80
   post-down iptables -t nat -D PREROUTING -p tcp -i ppp0 --dport 80 -j DNAT --to-destination 10.0.101.12:80
-  post-up iptables -A FORWARD -p tcp -d 10.0.101.12 --dport 80 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
-  post-down iptables -D FORWARD -p tcp -d 10.0.101.12 --dport 80 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
   post-up iptables -t nat -A PREROUTING -p tcp -i ppp0 --dport 443 -j DNAT --to-destination 10.0.101.12:443
   post-down iptables -t nat -D PREROUTING -p tcp -i ppp0 --dport 443 -j DNAT --to-destination 10.0.101.12:443
-  post-up iptables -A FORWARD -p tcp -d 10.0.101.12 --dport 443 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
-  post-down iptables -D FORWARD -p tcp -d 10.0.101.12 --dport 443 -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
 
   # allow IP forwarding
   post-up sysctl -w net.ipv4.conf.ppp0.forwarding=1
