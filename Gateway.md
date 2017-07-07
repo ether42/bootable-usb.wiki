@@ -14,7 +14,24 @@ lxc.network.2.hwaddr = 02:00:0a:00:63:fe
 #### Setup
 
 ```shell
-apt-get install ppp iptables
+apt-get install ppp iptables ulogd2
+```
+[ULOGD 2](https://www.netfilter.org/projects/ulogd/) is needed for proper log forwarding in the LXC.
+
+Minimal `/etc/ulogd.conf`:
+```
+[global]
+logfile="syslog"
+loglevel=3
+
+plugin="/usr/lib/x86_64-linux-gnu/ulogd/ulogd_inppkt_NFLOG.so"
+plugin="/usr/lib/x86_64-linux-gnu/ulogd/ulogd_raw2packet_BASE.so"
+plugin="/usr/lib/x86_64-linux-gnu/ulogd/ulogd_filter_IFINDEX.so"
+plugin="/usr/lib/x86_64-linux-gnu/ulogd/ulogd_filter_IP2STR.so"
+plugin="/usr/lib/x86_64-linux-gnu/ulogd/ulogd_filter_PRINTPKT.so"
+plugin="/usr/lib/x86_64-linux-gnu/ulogd/ulogd_output_SYSLOG.so"
+
+stack=log3:NFLOG,base1:BASE,ifi1:IFINDEX,ip2str1:IP2STR,print1:PRINTPKT,sys1:SYSLOG
 ```
 
 Add the [DSL provider](OVH), `/etc/ppp/peers/ovh`:
@@ -64,11 +81,19 @@ iface bridge inet ppp
   pre-up ip link set dev bridge up
   post-down ip link set dev bridge down
 
+  # setup logging chains
+  pre-up iptables -N LOG_ACCEPT
+  pre-up iptables -A LOG_ACCEPT -j NFLOG --nflog-prefix "INPUT ACCEPT"
+  pre-up iptables -A LOG_ACCEPT -j ACCEPT
+  pre-up iptables -N LOG_DROP
+  pre-up iptables -A LOG_DROP -j NFLOG --nflog-prefix "INPUT DROP"
+  pre-up iptables -A LOG_DROP -j DROP
+
   # block incoming connections unless established
-  post-up iptables -A INPUT -i ppp0 -m state --state RELATED,ESTABLISHED -j ACCEPT
-  post-down iptables -D INPUT -i ppp0 -m state --state RELATED,ESTABLISHED -j ACCEPT
-  post-up iptables -A INPUT -i ppp0 -j DROP
-  post-down iptables -D INPUT -i ppp0 -j DROP
+  post-up iptables -A INPUT -i ppp0 -m state --state RELATED,ESTABLISHED -j LOG_ACCEPT
+  post-down iptables -D INPUT -i ppp0 -m state --state RELATED,ESTABLISHED -j LOG_ACCEPT
+  post-up iptables -A INPUT -i ppp0 -j LOG_DROP
+  post-down iptables -D INPUT -i ppp0 -j LOG_DROP
 
   # clamp the MSS corresponding to the MTU
   post-up iptables -A FORWARD -o ppp0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
@@ -93,6 +118,12 @@ iface bridge inet ppp
   # allow IP forwarding
   post-up sysctl -w net.ipv4.conf.ppp0.forwarding=1
   pre-down sysctl -w net.ipv4.conf.ppp0.forwarding=0
+
+  # cleanup logging chains
+  post-down iptables -F LOG_ACCEPT
+  post-down iptables -X LOG_ACCEPT
+  post-down iptables -F LOG_DROP
+  post-down iptables -X LOG_DROP
 ```
 
 The other interfaces could be set to DHCP (unusual for a gateway but less hardcoded configuration), `/etc/network/interfaces.d/service`:
