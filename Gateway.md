@@ -103,17 +103,25 @@ iface bridge inet ppp
   post-up iptables -t nat -A POSTROUTING -o ppp0 -j MASQUERADE
   post-down iptables -t nat -D POSTROUTING -o ppp0 -j MASQUERADE
 
+  # mark traffic having for destination the external ip
+  post-up iptables -t nat -A PREROUTING --destination 109.190.107.125 -j MARK --set-mark 0x1
+  post-down iptables -t nat -D PREROUTING --destination 109.190.107.125 -j MARK --set-mark 0x1
+
   # dns port forwarding
-  post-up iptables -t nat -A PREROUTING -p udp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
-  post-down iptables -t nat -D PREROUTING -p udp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
-  post-up iptables -t nat -A PREROUTING -p tcp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
-  post-down iptables -t nat -D PREROUTING -p tcp -i ppp0 --dport 53 -j DNAT --to-destination 10.0.101.253:53
+  post-up iptables -t nat -A PREROUTING -p udp -m mark --mark 0x1 --dport 53 -j DNAT --to-destination 10.0.101.253:53
+  post-down iptables -t nat -D PREROUTING -p udp -m mark --mark 0x1 --dport 53 -j DNAT --to-destination 10.0.101.253:53
+  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 53 -j DNAT --to-destination 10.0.101.253:53
+  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 53 -j DNAT --to-destination 10.0.101.253:53
 
   # http port forwading
-  post-up iptables -t nat -A PREROUTING -p tcp -i ppp0 --dport 80 -j DNAT --to-destination 10.0.101.12:80
-  post-down iptables -t nat -D PREROUTING -p tcp -i ppp0 --dport 80 -j DNAT --to-destination 10.0.101.12:80
-  post-up iptables -t nat -A PREROUTING -p tcp -i ppp0 --dport 443 -j DNAT --to-destination 10.0.101.12:443
-  post-down iptables -t nat -D PREROUTING -p tcp -i ppp0 --dport 443 -j DNAT --to-destination 10.0.101.12:443
+  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 80 -j DNAT --to-destination 10.0.101.12:80
+  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 80 -j DNAT --to-destination 10.0.101.12:80
+  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 443 -j DNAT --to-destination 10.0.101.12:443
+  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 443 -j DNAT --to-destination 10.0.101.12:443
+
+  # port forwarding for local networks
+  post-up iptables -t nat -A POSTROUTING -s 10.0.0.0/8 -m mark --mark 0x1 -j SNAT --to-source 109.190.107.125
+  post-down iptables -t nat -D POSTROUTING -s 10.0.0.0/8 -m mark --mark 0x1 -j SNAT --to-source 109.190.107.125
 
   # allow IP forwarding
   post-up sysctl -w net.ipv4.conf.ppp0.forwarding=1
@@ -125,6 +133,11 @@ iface bridge inet ppp
   post-down iptables -F LOG_DROP
   post-down iptables -X LOG_DROP
 ```
+Marking the packets having for destination the external IP address has two uses:
+ - less repetitions
+ - in case of internal traffic, the internal IP has to be rewritten as the external IP to be sent back through the gateway
+
+Note that for external traffic, the destination IP could be replaced by `-i ppp0` to avoid the hardcoded IP, but this would break the internal traffic destinated to the external IP.
 
 The other interfaces could be set to DHCP (unusual for a gateway but less hardcoded configuration), `/etc/network/interfaces.d/service`:
 ```
