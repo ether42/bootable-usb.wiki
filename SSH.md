@@ -1,0 +1,93 @@
+#### Setup
+
+```shell
+apt-get install --no-install-recommends openssh-server libpam-google-authenticator
+```
+
+#### OpenSSH
+
+The following configurations will allow any user to authenticate via either:
+ - public key
+ - password and TOTP
+
+The major downside being that the `(public key && TOTP) || (password && TOTP)` condition can not be expressed for [now](https://cern-cert.github.io/pam_2fa/).
+
+Enabling `UsePAM` will use PAM for `keyboard-interactive` and `password` methods.
+
+If PAM is configured to requires password and TOTP, it will result in:
+ - impossibility to log via password only
+ - two-factor authentication for `keyboard-interactive`
+ - two-factor authentication for `password,keyboard-interactive` (the password being asked two times)
+ - three-factor authentication for `publickey,keyboard-interactive`
+
+If PAM is configured to only requires TOTP, it will result in:
+ - impossibility to log via `password` only
+ - one-factor authentication for `keyboard-interactive`
+ - two-factor authentication for `publickey,keyboard-interactive`
+
+The configuration tries to minimize any possible interaction with the basion host: only port forwarding should be possible.
+
+The complete `/etc/ssh/sshd_config`:
+```
+# authentication
+AuthenticationMethods publickey keyboard-interactive
+UsePAM yes
+PasswordAuthentication no
+ChallengeResponseAuthentication yes
+MaxAuthTries 1 # every failure will be logged (each method from the user counts as a try)
+
+# disable access
+PermitRootLogin no
+PermitTTY no
+ChrootDirectory /etc/ssh/chroot
+
+# information leakage
+Banner none
+DebianBanner none
+
+# misc
+PrintLastLog no
+PrintMotd no
+UseDNS no # avoid possible time-consuming resolution of the client's IP
+
+# logging
+SyslogFacility AUTH
+LogLevel INFO
+```
+
+The configuration can be tested and seen with:
+```shell
+sshd -t
+sshd -T
+```
+
+Create the chroot:
+```shell
+mkdir -p /etc/ssh/chroot/{etc,lib/x86_64-linux-gnu}
+ln /etc/resolv.conf /etc/ssh/chroot/etc
+ln /lib/x86_64-linux-gnu/libnss_dns* /etc/ssh/chroot/lib/x86_64-linux-gnu
+```
+For port forwarding using a destination name instead of an IP, glibc needs to be able to dynamically open the name resolution libraries in order to resolve it.
+
+In `/etc/pam.d/sshd`, append after `@include common-password`:
+```
+# the parent directory must be owned by the user as the library create a temporary ~ file
+auth required pam_google_authenticator.so secret=/etc/ssh/google_authenticator/${USER}/secret
+```
+`debug` is an useful option.
+
+Create a new user account:
+```shell
+useradd $user # no home or password, as opposed to adduser
+passwd $user
+mkdir -p /etc/ssh/google_authenticator/$user
+google-authenticator --time-based --qr-mode=UTF8 --secret /etc/ssh/google_authenticator/$user/secret --disallow-reuse --minimal-window --no-rate-limit --force --label "$user@lorn.space" --issuer ''
+chown -R $user: /etc/ssh/google_authenticator/$user
+```
+
+Here is an example of a session to forward some ports to a private service (`sudo` is required here only for the privileged ports in order allow the HTTP to HTTPS redirection of the web server):
+```shell
+sudo ssh -N -L 443:www-01.service:443 -L 80:www-01.service:80 -o PreferredAuthentications=keyboard-interactive $user@ssh-01.service
+Password: ******
+Verification code: ******
+```

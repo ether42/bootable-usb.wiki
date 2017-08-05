@@ -40,6 +40,7 @@ digraph g {
         log [label="Log server"]
         www [label="Web server"]
         dhcp_dns [label="DHCP / DNS"]
+        ssh [label=SSH]
       }
     }
 
@@ -72,6 +73,7 @@ digraph g {
       ovs -> log
       ovs -> www
       ovs -> dhcp_dns
+      ovs -> ssh
     }
     subgraph vlan101 {
       edge [color=green fontcolor=green]
@@ -83,6 +85,7 @@ digraph g {
       ovs -> log
       ovs -> www
       ovs -> dhcp_dns
+      ovs -> ssh
     }
     subgraph vlan100 {
       edge [color=blue fontcolor=blue]
