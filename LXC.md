@@ -80,7 +80,9 @@ lxc.rootfs = overlayfs:/mnt/lxc/rootfs:/mnt/lxc/$name/delta
 It's safe and advantageous to chroot into `rootfs` and modify the default configuration or install some packages, but care has to be taken to ensure the overlay doesn't mask the newly added files.
 The base rootfs should configure some common configuration (like rsyslog, dhclient, ...). Each overlay should only have to configure the hostname, the network and the additional services.
 
-#### TTY
+#### Cleanup
+
+##### TTY
 
 By default, the Debian LXC template will add 4 `getty` services to the `getty` target's dependencies.
 If it's not needed to connect to multiple consoles, most of them could be removed by:
@@ -93,3 +95,15 @@ done
 This should be enough to properly not start the services (`getty-static`'s condition `/dev/tty0` should not be met).
 
 FIXME: `console-getty`, which provides a serial console, is still started even if it's disabled.
+
+##### Packages
+
+It may not be necessary to keep OpenSSH:
+```shell
+apt-get purge openssh-client openssh-server
+```
+
+##### See also
+
+ - [syslog](Log) configuration
+ - [DHCP client](DHCP-DNS#dhcp) configuration
