@@ -72,3 +72,14 @@ Finally, add a cron to root to periodically reload nginx (executed after the one
 ```shell
 crontab <<< "30 1 * * * /usr/bin/pkill -HUP nginx"
 ```
+
+#### Statistics
+
+Under Debian, nginx is compiled with [ngx_http_stub_status_module](http://nginx.org/en/docs/http/ngx_http_stub_status_module.html) which allows to retrieve some poor statistics.
+
+A possible configuration would be:
+```
+location ~ ^/nginx/stats/?$ {
+  stub_status;
+}
+```
