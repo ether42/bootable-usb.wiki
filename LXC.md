@@ -9,7 +9,7 @@ lxc.cgroup.memory.limit_in_bytes = 512M
 
 Let's create a container that will serve as a base for every other container:
 ```shell
-lxc-create -B lvm -n rootfs -t debian -- -r stretch
+lxc-create -B lvm -n rootfs -t debian --fssize 16G -- -r stretch
 # rm -rf /var/lib/lxc/rootfs
 ```
 This a shorthand for the `lvcreate` and debootstrap operations.
@@ -78,7 +78,10 @@ lxc.rootfs = overlayfs:/mnt/lxc/rootfs:/mnt/lxc/$name/delta
 ```
 
 It's safe and advantageous to chroot into `rootfs` and modify the default configuration or install some packages, but care has to be taken to ensure the overlay doesn't mask the newly added files.
-The base rootfs should configure some common configuration (like rsyslog, dhclient, ...). Each overlay should only have to configure the hostname, the network and the additional services.
+The base rootfs should configure some common configuration (like rsyslog, dhclient, ...) and install every required service (but disable them by default if they aren't shared). Each overlay should only have to configure the hostname, the network and the necessary services.
+
+Note that if any package is installed into an overlayed LXC, apt/dpkg states would come out of sync between the rootfs and the overlay. As such it is best to only install packages into the rootfs (and allow easier tracking of which service needs to be upgraded).
+The same goes for adding additional user, which may mask the original `/etc/passwd` and such (FIXME: add OpenLDAP to share non-system users between containers).
 
 #### Cleanup
 
@@ -96,14 +99,24 @@ This should be enough to properly not start the services (`getty-static`'s condi
 
 FIXME: `console-getty`, which provides a serial console, is still started even if it's disabled.
 
-##### Packages
+##### Network
 
-It may not be necessary to keep OpenSSH:
-```shell
-apt-get purge openssh-client openssh-server
+`/etc/network/interfaces` should be set to:
+```
+source-directory /etc/network/interfaces.d
 ```
 
-##### See also
+Ensure the the [DHCP client](DHCP-DNS#dhcp) configuration is correct.
 
- - [syslog](Log) configuration
- - [DHCP client](DHCP-DNS#dhcp) configuration
+##### Logs
+
+Ensure the [syslog](Log) configuration is correct.
+
+##### Other
+
+All services may be listed via `systemctl list-unit-files`.
+
+```shell
+systemctl disable apt-daily-upgrade.timer
+systemctl disable apt-daily.timer
+```

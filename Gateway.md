@@ -13,9 +13,13 @@ lxc.network.2.hwaddr = 02:00:0a:00:63:fe
 
 #### Setup
 
+On the rootfs:
 ```shell
 apt-get install ppp iptables ulogd2
+systemctl disable ulogd ulogd2 # yup, two .service are installed, only enable back ulogd2...
+systemctl disable pppd-dns # no need to enable it afterward
 ```
+
 [ULOGD 2](https://www.netfilter.org/projects/ulogd/) is needed for proper log forwarding in the LXC.
 
 Minimal `/etc/ulogd.conf`:

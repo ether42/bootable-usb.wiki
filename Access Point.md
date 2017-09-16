@@ -9,8 +9,10 @@ lxc.network.3.name = wlp2s0
 
 #### Setup
 
+On the rootfs:
 ```shell
 apt-get install hostapd bridge-utils
+systemctl disable hostapd
 ```
 
 Hostapd requires a bridge to forward the traffic, create `/etc/network/interfaces.d/client`:

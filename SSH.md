@@ -1,7 +1,9 @@
 #### Setup
 
+On the rootfs:
 ```shell
 apt-get install --no-install-recommends openssh-server libpam-google-authenticator
+systemctl disable ssh
 ```
 
 #### OpenSSH

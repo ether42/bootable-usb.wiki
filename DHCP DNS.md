@@ -27,9 +27,14 @@ Ensure the MAC address' `0x02` bit is set to signal it's user-defined.
 
 #### Setup
 
+On the rootfs:
 ```shell
 apt-get install --no-install-recommends isc-dhcp-server bind9
+systemctl disable isc-dhcp-server
+systemctl disable bind9 # more exist but they are disabled by default
 ```
+
+You may also want to install `isc-dhcp-common` for the man pages.
 
 Of course, since the LXC host the DHCP service, it has to use static IP addresses.
 
@@ -80,23 +85,13 @@ authoritative;
 
 option domain-search "lorn.space";
 
-subnet 10.0.100.0 netmask 255.255.255.0 {
-  option routers 10.0.100.254;
-  option subnet-mask 255.255.255.0;
-  option domain-name-servers 10.0.100.253;
-  pool {
-    range 10.0.100.100 10.0.100.150;
-  }
-  host gw-01-client {
-    hardware ethernet 02:00:0a:00:64:fe;
-    fixed-address 10.0.100.254;
-  }
-  host ap-01-client {
-    hardware ethernet 02:00:0a:00:64:0a;
-    fixed-address 10.0.100.10;
-  }
-}
+include "/etc/dhcp/client";
+include "/etc/dhcp/service";
+include "/etc/dhcp/administrative";
+```
 
+And the corresponding service subnet file would look like:
+```
 subnet 10.0.101.0 netmask 255.255.255.0 {
   option routers 10.0.101.254;
   option subnet-mask 255.255.255.0;
@@ -110,24 +105,13 @@ subnet 10.0.101.0 netmask 255.255.255.0 {
     fixed-address 10.0.101.10;
   }
 }
-
-subnet 10.0.102.0 netmask 255.255.255.0 {
-  option subnet-mask 255.255.255.0;
-  option domain-name-servers 10.0.102.253;
-  host gw-01-administrative {
-    hardware ethernet 02:00:0a:00:66:fe;
-    fixed-address 10.0.102.254;
-  }
-  host ap-01-administrative {
-    hardware ethernet 02:00:0a:00:66:0a;
-    fixed-address 10.0.102.10;
-  }
-}
 ```
 
 The administrative gateway should not allow forwarding so there is no need for the `routers` options on this subnet.
 
-The clients' `/etc/dhcp/dhclient.conf` should be modified as follow:
+The client subnet should be the only one to declare a pool.
+
+The rootfs' `/etc/dhcp/dhclient.conf` should be modified as follow:
 ```
 request subnet-mask, broadcast-address, time-offset,
 	netbios-name-servers, netbios-scope, interface-mtu,
@@ -146,7 +130,9 @@ Also, multiple gateways aren't easily handled out of the box, so it's better to 
 
 #### DNS
 
-FIXME: WIP
+FIXME: the `10.in-addr.arpa` should be edited to provide PTR.
+
+Split-horizon facility is provided by Bind's zones to only setup one DNS server (but care should be taken as this not the most recommended setup).
 
 `/etc/bind/named.conf`:
 ```
@@ -219,3 +205,22 @@ view "external" {
   zone "lorn.space" { type master; file "/etc/bind/db.lorn.space"; };
 };
 ```
+
+`db.lorn.space` would look like as follow:
+```
+$TTL 3600
+@ IN SOA dns.lorn.space. root.lorn.space. (
+  2017070500
+  3600
+  3600
+  604800
+  3600
+);
+
+@ IN A 109.190.107.125
+@ IN NS dns.lorn.space.
+dns IN A 109.190.107.125
+www IN A 109.190.107.125
+```
+
+Use `named-checkconf` and `named-checkzone` to verify the configuration files.

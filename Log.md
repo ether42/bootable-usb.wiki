@@ -8,22 +8,15 @@ mkfs.ext3 -L logs /dev/lxc/logs
 
 Attach it to the LXC:
 ```
-lxc.mount.entry = /dev/lxc/logs var/log ext3 defaults 0 2
+lxc.mount.entry = /dev/lxc/logs var/log/receive ext3 defaults,create=dir 0 2
 ```
 
 #### Setup
 
-On the clients and the server:
+On the rootfs:
 ```shell
-apt-get install --no-install-recommends rsyslog
+apt-get install --no-install-recommends rsyslog logrotate
 ```
-
-On the server only:
-```shell
-apt-get install --no-install-recommends logrotate
-```
-
-FIXME: not installing logrotate on the clients will make `btmp` & `wtmp` grow out of control sooner or later as these databases are not forwarded.
 
 Configure the clients to send their logs to the log server (but do not forward the logs from the log server to itself or it would create a loop), `/etc/rsyslog.d/forward.conf`:
 ```
@@ -59,14 +52,18 @@ template(name="DynFile" type="string" string="/var/log/receive/%HOSTNAME%/%PROGR
 ```
 The `receive` directory is specified to ensure the logrotate rules won't clash with pre-existing ones (for example `/var/log/apt/history.log` defined in `/etc/logrotate.d/apt` would also match `/var/log/*/*.log` and logrotate would refuse to execute).
 
-Optionally, remove `systemd-journald`'s storage:
-`/etc/systemd/journald.conf`:
+The logrotate configuration may be tested via (remove the debug option to execute it):
+```shell
+logrotate -df /etc/logrotate.d/receive
+```
+
+Optionally, remove `systemd-journald`'s storage, `/etc/systemd/journald.conf`:
 ```
 [Journal]
 Storage=none
 ```
 
-Finally, remove any local logs from the clients, as they are not needed anymore and take some space.
+Finally, remove any local logs from the rootfs and the clients as they are not needed anymore, take some space and only `{b,w,u}tmp` should be present in overlays (as it's not possible to forward those).
 
 #### Resolving error
 

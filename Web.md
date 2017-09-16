@@ -1,7 +1,9 @@
 #### Setup
 
+On the rootfs:
 ```shell
-apt-get install nginx-light cron wget ca-certificates openssl
+apt-get install --no-install-recommends nginx-light cron wget ca-certificates openssl
+systemctl disable nginx
 ```
 
 Avoid version number disclosure and setup logging, `/etc/nginx/nginx.conf`:
@@ -16,15 +18,9 @@ http {
   ...
 }
 ```
-Note that even if nginx is configured to use syslog, it still needs `/var/log/nginx`.
+Note that even if nginx is configured to use syslog, it still needs `/var/log/nginx` (for the `error.log` file).
 
 #### ACME
-
-Create a password-less user and login:
-```shell
-adduser --disabled-password acme
-su - acme
-```
 
 Retrieve [acme.sh](https://github.com/Neilpang/acme.sh) which is a lighter client than [Certbot](https://certbot.eff.org).
 
@@ -56,21 +52,18 @@ server {
 ```
 According to a [Certbot developper](https://community.letsencrypt.org/t/certbot-certonly-manual-not-removing-acme-challenge-token-after-successful-certificate-issuance/35329/2) it's safe to leave this here.
 
-Issue the certificate:
+Issue the certificate (Let's Encrypt should support wildcard certifcates in [2018](https://letsencrypt.org/2017/07/06/wildcard-certificates-coming-jan-2018.html)):
 ```shell
-acme.sh --stateless --issue --domain lorn.space
+acme.sh --stateless --issue --domain lorn.space --domain www.lorn.space --reloadcmd 'systemctl reload nginx'
 ```
+
+The reload command will be saved for this domain (in `acme.sh/lorn.space/lorn.space.conf`).
 
 Generate a Mozilla-recommended [SSL configuration](https://mozilla.github.io/server-side-tls/ssl-config-generator/) and update the paths to the key, certificate and CA's certificate (it can be shared for all `server` blocks by putting it in the `http` block).
 
 The configuration can be tested with:
 ```shell
 nginx -t
-```
-
-Finally, add a cron to root to periodically reload nginx (executed after the one of acme.sh):
-```shell
-crontab <<< "30 1 * * * /usr/bin/pkill -HUP nginx"
 ```
 
 #### Statistics
