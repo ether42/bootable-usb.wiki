@@ -2,7 +2,7 @@
 
 On the rootfs:
 ```shell
-apt-get install --no-install-recommends nginx-light cron wget ca-certificates openssl
+apt-get install --no-install-recommends nginx-light
 systemctl disable nginx
 ```
 
@@ -20,22 +20,9 @@ http {
 ```
 Note that even if nginx is configured to use syslog, it still needs `/var/log/nginx` (for the `error.log` file).
 
-#### ACME
+#### TLS
 
-Retrieve [acme.sh](https://github.com/Neilpang/acme.sh) which is a lighter client than [Certbot](https://certbot.eff.org).
-
-Get and install acme.sh then login again to reload acme.sh's alias:
-```shell
-sh acme.sh --install # will check dependencies
-rm acme.sh
-exit
-```
-acme.sh will also add a cron to automatically renew the certificate.
-
-Create an account, it will output `ACCOUNT_THUMBPRINT`:
-```shell
-acme.sh --register-account
-```
+Refer to the initial [Let's Encrypt](Let's-Encrypt) setup.
 
 Add a special URL to nginx's server configuration in order to authenticate the request:
 ```
@@ -57,9 +44,7 @@ Issue the certificate (Let's Encrypt should support wildcard certifcates in [201
 acme.sh --stateless --issue --domain lorn.space --domain www.lorn.space --reloadcmd 'systemctl reload nginx'
 ```
 
-The reload command will be saved for this domain (in `acme.sh/lorn.space/lorn.space.conf`).
-
-Generate a Mozilla-recommended [SSL configuration](https://mozilla.github.io/server-side-tls/ssl-config-generator/) and update the paths to the key, certificate and CA's certificate (it can be shared for all `server` blocks by putting it in the `http` block).
+Configure SSL as explained in [Let's Encrypt](Let's-Encrypt#ssl) and update the paths to the key, certificate and CA's certificate (it can be shared for all `server` blocks by putting it in the `http` block).
 
 The configuration can be tested with:
 ```shell
