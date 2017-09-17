@@ -39,8 +39,9 @@ digraph g {
         ap [label="Access Point"]
         log [label="Log server"]
         www [label="Web server"]
-        dhcp_dns [label="DHCP / DNS"]
-        ssh [label=SSH]
+        dhcp_dns [label="DHCP & DNS\nservers"]
+        ssh [label="SSH bastion"]
+        ldap [label="LDAP server"]
       }
     }
 
@@ -74,6 +75,7 @@ digraph g {
       ovs -> www
       ovs -> dhcp_dns
       ovs -> ssh
+      ovs -> ldap
     }
     subgraph vlan101 {
       edge [color=green fontcolor=green]
@@ -86,6 +88,7 @@ digraph g {
       ovs -> www
       ovs -> dhcp_dns
       ovs -> ssh
+      ovs -> ldap
     }
     subgraph vlan100 {
       edge [color=blue fontcolor=blue]
