@@ -78,10 +78,29 @@ auth required pam_google_authenticator.so secret=/etc/ssh/google_authenticator/$
 ```
 `debug` is an useful option.
 
-Create a new user account:
+Refer to [SSSD](LDAP#sssd) for the basic LDAP server configuration.
+
+Create a group to authorize some users to connect:
+```
+ldapadd -Y EXTERNAL -H ldapi:// -f <(cat << EOF
+dn: cn=ssh-allow,ou=groups,dc=lorn,dc=space
+objectClass: posixGroup
+objectClass: groupOfNames
+cn: ssh-allow
+gidNumber: 20000
+member: uid=$user,ou=users,dc=lorn,dc=space
+EOF
+)
+```
+
+Configure SSSD to allow access via this group:
+```
+access_provider = ldap
+ldap_access_filter = memberof=cn=ssh-allow,ou=groups,dc=lorn,dc=space
+```
+
+Setup each user:
 ```shell
-useradd $user # no home or password, as opposed to adduser
-passwd $user
 mkdir -p /etc/ssh/google_authenticator/$user
 google-authenticator --time-based --qr-mode=UTF8 --secret /etc/ssh/google_authenticator/$user/secret --disallow-reuse --minimal-window --no-rate-limit --force --label "$user@lorn.space" --issuer ''
 chown -R $user: /etc/ssh/google_authenticator/$user
