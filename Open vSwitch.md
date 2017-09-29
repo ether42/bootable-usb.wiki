@@ -115,6 +115,19 @@ The previous `add-br` commands will create 'fake bridges', see `ovs-vsctl(8)`.
 It is recommended to create two small scripts to easily handle attaching the LXC's interfaces to Open vSwitch.
 In case of a fake bridge, Open vSwitch will automatically create the corresponding ports so there is no need for those scripts.
 
+A simple bridge for `enp3s0`, `/etc/network/interfaces.d/enp3s0`:
+```
+auto bridge-enp3s0
+iface bridge-enp3s0 inet dhcp
+  ovs_type OVSBridge
+  ovs_ports enp3s0
+
+allow-bridge-enp3s0 enp3s0
+iface enp3s0 inet manual
+  ovs_bridge bridge-enp3s0
+  ovs_type OVSPort
+```
+
 `/etc/lxc/ovs_bridge_up.sh`, `+x`:
 ```shell
 #!/bin/sh -eu
