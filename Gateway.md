@@ -74,6 +74,15 @@ USERNAME *       PASSWORD *
 
 Change `USERNAME` and `PASSWORD`.
 
+Even if the forwarding state is set in the interface configuration, pppd may reestablish the connection (for example, after it has been dropped or if the daemon is killed with SIGHUP) and the forwarding sysctl will be reset. To correct this, chmod +x `/etc/ppp/ip-up.d/forwarding`:
+```shell
+#!/usr/bin/env bash
+
+set -eux
+
+sysctl -w net.ipv4.conf."$1".forwarding=1
+```
+
 Configure the bridging interface, `/etc/network/interfaces.d/bridge`:
 ```
 auto bridge
