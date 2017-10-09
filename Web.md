@@ -1,3 +1,5 @@
+### nginx
+
 #### Setup
 
 On the rootfs:
@@ -61,3 +63,59 @@ location ~ ^/nginx/stats/?$ {
   stub_status;
 }
 ```
+
+### HAProxy
+
+The main advantages of HAProxy over nginx are its flexibility as a proxy and the easier monitoring. However, it's not easy to setup some simple pages and as such should rely on a proper web server.
+
+#### Setup
+
+On the rootfs:
+```shell
+apt-get install haproxy
+systemctl disable haproxy
+```
+
+You may edit `/etc/rsyslog.d/49-haproxy.conf` to remove the rule writing to `/var/log/haproxy.log` if you don't wish to store logs locally.
+
+#### Configuration
+
+The configuration can be tested with:
+```shell
+haproxy -c -f /etc/haproxy/haproxy.cfg
+```
+
+Issue the certificate and concatenate the key to the certificate chain as HAproxy is expecting only one file:
+```shell
+acme.sh --stateless --issue --domain lorn.space --domain www.lorn.space --reloadcmd 'cat "$CERT_KEY_PATH" "$CERT_FULLCHAIN_PATH" > /etc/ssl/private/lorn.space.pem && systemctl reload haproxy'
+```
+
+This simple configuration should be similar to nginx's one but HAProxy will proxy any request to nginx over HTTP (so nginx won't have to do the SSL termination). There is a special rule to allow HTTP for the ACME challenge in order to setup TLS.
+```
+backend default
+  mode http
+  option forwardfor
+  server www-02 www-02.service.lorn.space:80 check port 80
+
+frontend http
+  mode http
+  option httplog
+  option http-server-close
+  http-response set-header Strict-Transport-Security max-age=15768000
+  bind 0.0.0.0:80
+  acl acme url_reg ^/\.well-known/acme-challenge/([-_a-zA-Z0-9]+)$
+  # redirect to https if it's not acme
+  redirect scheme https code 301 if !{ ssl_fc } !acme
+  # else allow http
+  default_backend default
+
+frontend https
+  mode http
+  option httplog
+  option http-server-close
+  http-response set-header Strict-Transport-Security max-age=15768000
+  bind 0.0.0.0:443 ssl crt lorn.space.pem
+  default_backend default
+```
+
+You may want to configure the web server to properly log the forwarded IP (for example, use the `set_real_ip_from` and `real_ip_header` directives in nginx's configuration).

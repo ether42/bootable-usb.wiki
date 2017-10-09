@@ -127,10 +127,10 @@ iface bridge inet ppp
   post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 53 -j DNAT --to-destination 10.0.101.253:53
 
   # http port forwading
-  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 80 -j DNAT --to-destination 10.0.101.12:80
-  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 80 -j DNAT --to-destination 10.0.101.12:80
-  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 443 -j DNAT --to-destination 10.0.101.12:443
-  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 443 -j DNAT --to-destination 10.0.101.12:443
+  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 80 -j DNAT --to-destination 10.0.101.16:80
+  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 80 -j DNAT --to-destination 10.0.101.16:80
+  post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 443 -j DNAT --to-destination 10.0.101.16:443
+  post-down iptables -t nat -D PREROUTING -p tcp -m mark --mark 0x1 --dport 443 -j DNAT --to-destination 10.0.101.16:443
 
   # ssh port forwading
   post-up iptables -t nat -A PREROUTING -p tcp -m mark --mark 0x1 --dport 22 -j DNAT --to-destination 10.0.101.13:22
