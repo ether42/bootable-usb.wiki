@@ -21,8 +21,10 @@ auto client
 iface client inet manual
 
 auto bridge-client
-iface bridge-client inet dhcp
+iface bridge-client inet manual
   bridge_ports client
+  up ip link set dev bridge-client up
+  down ip link set dev bridge-client down
 ```
 
 Set `DAEMON_CONF` in `/etc/default/hostapd` to automatically start hostapd at boot:
