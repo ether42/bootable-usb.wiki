@@ -4,7 +4,7 @@
 
 On the rootfs:
 ```shell
-apt-get install --no-install-recommends nginx-light
+apt-get install nginx-light
 systemctl disable nginx
 ```
 
