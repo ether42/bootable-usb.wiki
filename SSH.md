@@ -2,8 +2,8 @@
 
 On the rootfs:
 ```shell
-apt-get install --no-install-recommends openssh-server libpam-google-authenticator
-systemctl disable ssh
+apt-get install --no-install-recommends openssh-server libpam-google-authenticator nscd
+systemctl disable ssh nscd
 ```
 
 #### OpenSSH
@@ -65,11 +65,10 @@ sshd -T
 
 Create the chroot:
 ```shell
-mkdir -p /etc/ssh/chroot/{etc,lib/x86_64-linux-gnu}
-ln /etc/resolv.conf /etc/ssh/chroot/etc
-ln /lib/x86_64-linux-gnu/libnss_dns* /etc/ssh/chroot/lib/x86_64-linux-gnu
+mkdir -p /etc/ssh/chroot/var/run/nscd
+echo "/var/run/nscd $_ none bind" >> /etc/fstab
 ```
-For port forwarding using a destination name instead of an IP, glibc needs to be able to dynamically open the name resolution libraries in order to resolve it.
+For port forwarding using a destination name instead of an IP, glibc needs to be able to dynamically open the name resolution libraries in order to resolve it. However, hard linking `/etc/resolv.conf` & `libnss_dns*` is a bad practice: if the files are recreated instead of edited in place, the chroot won't be updated. There is a workaround by making nscd's socket available into the chroot so glibc can use it.
 
 In `/etc/pam.d/sshd`, append after `@include common-password`:
 ```
