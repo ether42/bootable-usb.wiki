@@ -69,6 +69,12 @@ apt-get install nginx-light
 
 `/etc/nginx/sites-available/default`:
 ```
+map $http_x_forwarded_proto $fastcgi_https {
+  default $https;
+  http '';
+  https on;
+}
+
 server {
   listen 80 default_server;
   listen [::]:80 default_server;
@@ -95,6 +101,7 @@ server {
   }
   location = /index.php {
     include snippets/fastcgi-php.conf;
+    fastcgi_param HTTPS $fastcgi_https if_not_empty;
     fastcgi_pass unix:/var/run/php/php7.0-fpm.sock;
   }
 }
@@ -151,3 +158,8 @@ lrwxrwxrwx 1 www-data www-data 0 Oct 14 18:02 /proc/192/root -> /srv
 ```
 
 Note that for nginx to correctly fetch the music, you'll have to make use of an absolute path with the symlink created for php-fpm (for the same reasons) in Koel's interface.
+
+#### Notes
+
+ - you can't use basic authentication on top of Koel because it already set the header for its API (see this [issue](https://github.com/phanan/koel/issues/667) for some discussion)
+ - edit `webpack.config.js` and comment `drop_console` to allow debugging via `console.log`
