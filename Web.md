@@ -114,6 +114,7 @@ frontend https
   option httplog
   option http-server-close
   http-response set-header Strict-Transport-Security max-age=15768000
+  http-request set-header X-Forwarded-Proto https if { ssl_fc }
   bind 0.0.0.0:443 ssl crt lorn.space.pem
   default_backend default
 ```
