@@ -114,7 +114,7 @@ EndSection
 
 ##### Firefox
 
-Firefox now requires pulseaudio (you may need to add yourself to the [`audio` group](https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/PerfectSetup/)):
+Firefox now requires PulseAudio (you may need to add yourself to the [`audio` group](https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/PerfectSetup/)):
 ```shell
 apt-get install pulseaudio # dbus-x11 # pulseaudio tries to start dbus-launch
 pulseaudio --start
@@ -131,3 +131,13 @@ apt-get install libgtk3.0 libdbus-glib-1-2
 You may also want to install a couple of fonts, like `ttf-mscorefonts-installer` from the `contrib` repository.
 
 FIXME: may hang on `systemd-tty-ask-password-agent --watch` for rtkit & dbus installation...
+
+##### PulseAudio
+
+PulseAudio may not refresh the device list because udev isn't available in the container.
+
+The devices may be forcibly fetched again by using:
+```shell
+pacmd unload-module module-udev-detect
+pacmd load-module module-udev-detect
+```
