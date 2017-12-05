@@ -66,7 +66,7 @@ updetach
 #debug
 ```
 
-The DSL provider secret must be stored in `/etc/ppp/chap-secrets`:
+The DSL provider secret may be stored in `/etc/ppp/chap-secrets` and/or in `/etc/ppp/pap-secrets` depending on your provider (both may be valid):
 ```
 # client server  secret   IP addresses
 USERNAME *       PASSWORD *
