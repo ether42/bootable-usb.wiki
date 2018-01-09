@@ -7,7 +7,7 @@ lxc-create -n koel-01 -B lvm --fssize 4G -t debian -- -r stretch
 
 #### Koel
 
-It seems there are some [issues](https://github.com/phanan/koel/issues/656) with Yarn and node-sass so a specific version of Yarn is required to properly build Koel. Here is the whole installation script:
+It seems there are some [issues](https://github.com/phanan/koel/issues/656) with Yarn and node-sass so a specific version of Yarn is required to properly build Koel. Here is the whole installation script (FIXME: some steps may not be required since the [v3.7.0](https://github.com/phanan/koel/releases/tag/v3.7.0)):
 ```shell
 cd ~
 
