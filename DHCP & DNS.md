@@ -114,8 +114,8 @@ The client subnet should be the only one to declare a pool.
 The rootfs' `/etc/dhcp/dhclient.conf` should be modified as follow:
 ```
 request subnet-mask, broadcast-address, time-offset,
-	netbios-name-servers, netbios-scope, interface-mtu,
-	rfc3442-classless-static-routes, ntp-servers;
+  netbios-name-servers, netbios-scope, interface-mtu,
+  rfc3442-classless-static-routes, ntp-servers;
 # host-name
 # dhcp6.name-servers, dhcp6.domain-search, dhcp6.fqdn, dhcp6.sntp-servers
 
