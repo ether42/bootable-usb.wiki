@@ -57,10 +57,10 @@ The logrotate configuration may be tested via (remove the debug option to execut
 logrotate -df /etc/logrotate.d/receive
 ```
 
-Optionally, remove `systemd-journald`'s storage, `/etc/systemd/journald.conf`:
+Optionally, `systemd-journald`'s may be told to not write to disk, `/etc/systemd/journald.conf` (the default `auto` won't create `/var/log/journal`, use `none` to disable the journal completely but some early logs may be missed):
 ```
 [Journal]
-Storage=none
+Storage=volatile
 ```
 
 Finally, remove any local logs from the rootfs and the clients as they are not needed anymore, take some space and only `{b,w,u}tmp` should be present in overlays (as it's not possible to forward those).
