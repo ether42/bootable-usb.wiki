@@ -113,16 +113,13 @@ The client subnet should be the only one to declare a pool.
 
 The rootfs' `/etc/dhcp/dhclient.conf` should be modified as follow:
 ```
-request subnet-mask, broadcast-address, time-offset,
-  netbios-name-servers, netbios-scope, interface-mtu,
-  rfc3442-classless-static-routes, ntp-servers;
-# host-name
-# dhcp6.name-servers, dhcp6.domain-search, dhcp6.fqdn, dhcp6.sntp-servers
+send host-name = gethostname();
+request subnet-mask, broadcast-address;
 
 interface "service" {
   request
     routers,
-    domain-name, domain-name-servers, domain-search;
+    domain-name-servers, domain-search;
 }
 ```
 The rationale behind that being most of the LXC are considered as services and as such, should prefer the service interface to communicate.
