@@ -141,3 +141,17 @@ The devices may be forcibly fetched again by using:
 pacmd unload-module module-udev-detect
 pacmd load-module module-udev-detect
 ```
+
+##### KVM & QEMU
+
+Enabling KVM in the LXC is similar:
+```
+lxc.cgroup.devices.allow = c 10:232 rwm
+lxc.hook.autodev = sh -c 'mknod "$LXC_ROOTFS_MOUNT"/dev/kvm c 10 232'
+```
+
+To create TAP devices, access to `/dev/net/tun` is required (don't forget to add the directory to the fstab):
+```
+lxc.cgroup.devices.allow = c 10:200 rwm
+lxc.mount.entry = /dev/net mnt/dev/net none bind,create=dir
+```
