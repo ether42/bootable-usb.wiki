@@ -59,6 +59,23 @@ cd /srv/koel
 su -s /bin/bash -c 'php artisan serve --host 0.0.0.0' www-data
 ```
 
+You may want to disable transcoding of FLAC files (see pull request [#527](https://github.com/phanan/koel/pull/527)):
+```patch
+diff --git a/app/Http/Controllers/API/SongController.php b/app/Http/Controllers/API/SongController.php
+index 40175b7..acf6075 100644
+--- a/app/Http/Controllers/API/SongController.php
++++ b/app/Http/Controllers/API/SongController.php
+@@ -38,7 +38,7 @@ class SongController extends Controller
+
+         // If `transcode` parameter isn't passed, the default is to only transcode FLAC.
+         if ($transcode === null && ends_with(mime_content_type($song->path), 'flac')) {
+-            $transcode = true;
++            $transcode = false;
+         }
+
+         $streamer = null;
+```
+
 #### nginx
 
 `nginx` should be setup to allow minimum access to the files, see the [example](https://github.com/phanan/koel/blob/master/nginx.conf.example) in Koel's repository (for example, the `.env` file should not be served).
