@@ -146,8 +146,9 @@ options {
   version none;
   hostname none;
   server-id none;
-  // no ipv6
-  listen-on-v6 { none; };
+  // listen
+  listen-on { any; };
+  listen-on-v6 { any; };
   // dnssec, default dnssec-validation auto;
   dnssec-enable yes;
   dnssec-validation yes;
@@ -159,36 +160,19 @@ view "local" {
   match-clients { localhost; localnets; };
   // allow recursion locally
   recursion yes;
+
   // forward to google and don't try to resolve
   forwarders {
     8.8.8.8;
     8.8.4.4;
   };
   forward only;
+
   // authoritative for localhost and broadcast (rfc 1912)
-  zone "localhost" { type master; file "/etc/bind/db.local"; };
-  zone "0.in-addr.arpa" { type master; file "/etc/bind/db.0"; };
-  zone "127.in-addr.arpa" { type master; file "/etc/bind/db.127"; };
-  zone "255.in-addr.arpa" { type master; file "/etc/bind/db.255"; };
+  include "/etc/bind/named.conf.default-zones";
   // rfc 1918 zones to avoid forwarding
-  zone "10.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "16.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "17.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "18.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "19.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "20.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "21.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "22.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "23.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "24.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "25.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "26.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "27.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "28.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "29.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "30.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "31.172.in-addr.arpa" { type master; file "/etc/bind/db.empty"; };
-  zone "168.192.in-addr.arpa"{ type master; file "/etc/bind/db.empty"; };
+  include "/etc/bind/zones.rfc1918";
+
   //
   zone "client.lorn.space" { type master; file "/etc/bind/db.client.lorn.space"; };
   zone "service.lorn.space" { type master; file "/etc/bind/db.service.lorn.space"; };
@@ -198,6 +182,7 @@ view "local" {
 
 view "external" {
   match-clients { any; };
+
   //
   zone "lorn.space" { type master; file "/etc/bind/db.lorn.space"; };
 };
@@ -207,12 +192,12 @@ view "external" {
 ```
 $TTL 3600
 @ IN SOA dns.lorn.space. root.lorn.space. (
-  2017070500
-  3600
+  2017070501
+  14400
   3600
   604800
-  3600
-);
+  300
+)
 
 @ IN A 109.190.107.125
 @ IN NS dns.lorn.space.
