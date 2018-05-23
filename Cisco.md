@@ -26,6 +26,12 @@ interface vlan 102
 ip address dhcp
 ```
 
+Configure automatic IPv6:
+```
+interface vlan 102
+ipv6 address autoconfig
+```
+
 Configure a remote log server:
 ```
 logging origin-id hostname
